@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tattoo Design Tool</title>
+  <style>
+    /* ─── Reset & Base ─────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f0f0f;
+      --surface: #1a1a1a;
+      --surface2: #242424;
+      --surface3: #2e2e2e;
+      --border: #3a3a3a;
+      --accent: #e8c97a;
+      --accent2: #c44b4b;
+      --text: #f0f0f0;
+      --text-muted: #888;
+      --radius: 10px;
+    }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ─── Header ───────────────────────────────────────────────────────────── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    header h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+      color: var(--accent);
+    }
+    header span { color: var(--text-muted); font-size: .85rem; }
+
+    /* ─── Layout ───────────────────────────────────────────────────────────── */
+    .app {
+      display: grid;
+      grid-template-columns: 280px 1fr 280px;
+      flex: 1;
+      overflow: hidden;
+    }
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 16px;
+    }
+    .panel:last-child { border-right: none; border-left: 1px solid var(--border); }
+    .canvas-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: var(--bg);
+      position: relative;
+    }
+
+    /* ─── Section titles ───────────────────────────────────────────────────── */
+    .section-title {
+      font-size: .7rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 16px 0 10px;
+    }
+    .section-title:first-child { margin-top: 0; }
+
+    /* ─── Flash Art Grid ───────────────────────────────────────────────────── */
+    .flash-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .flash-item {
+      aspect-ratio: 1;
+      background: var(--surface2);
+      border: 2px solid transparent;
+      border-radius: var(--radius);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color .15s, background .15s;
+      overflow: hidden;
+      padding: 6px;
+    }
+    .flash-item:hover { border-color: var(--border); background: var(--surface3); }
+    .flash-item.active { border-color: var(--accent); }
+    .flash-item svg { width: 100%; height: 100%; }
+    .flash-label {
+      font-size: .62rem;
+      color: var(--text-muted);
+      text-align: center;
+      margin-top: 4px;
+    }
+
+    /* ─── Category tabs ────────────────────────────────────────────────────── */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .tab {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: .72rem;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .tab:hover { border-color: var(--accent); color: var(--text); }
+    .tab.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 700; }
+
+    /* ─── Controls (right panel) ───────────────────────────────────────────── */
+    .control-group { margin-bottom: 18px; }
+    label {
+      display: block;
+      font-size: .75rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    input[type=range] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .value-badge {
+      display: inline-block;
+      background: var(--surface3);
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: .72rem;
+      color: var(--accent);
+      float: right;
+    }
+
+    /* ─── Toggle buttons ───────────────────────────────────────────────────── */
+    .toggle-row {
+      display: flex;
+      gap: 8px;
+    }
+    .toggle-btn {
+      flex: 1;
+      padding: 8px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text-muted);
+      font-size: .78rem;
+      cursor: pointer;
+      transition: all .15s;
+      text-align: center;
+    }
+    .toggle-btn:hover { border-color: var(--accent); color: var(--text); }
+    .toggle-btn.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 700; }
+
+    /* ─── Skin tone swatches ───────────────────────────────────────────────── */
+    .skin-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .skin-swatch {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      cursor: pointer;
+      transition: border-color .15s, transform .1s;
+    }
+    .skin-swatch:hover { transform: scale(1.12); }
+    .skin-swatch.active { border-color: var(--accent); }
+
+    /* ─── Body placement ───────────────────────────────────────────────────── */
+    .body-selector { margin-bottom: 10px; }
+    .body-wrap {
+      position: relative;
+      display: flex;
+      justify-content: center;
+    }
+    .body-svg { width: 100%; max-width: 160px; cursor: crosshair; }
+    .placement-dot {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      background: var(--accent);
+      border-radius: 50%;
+      border: 2px solid #000;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      box-shadow: 0 0 6px rgba(232,201,122,.7);
+    }
+
+    /* ─── Preview canvas ───────────────────────────────────────────────────── */
+    .preview-stage {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 8px 40px rgba(0,0,0,.6);
+      cursor: move;
+      user-select: none;
+    }
+    #previewCanvas {
+      display: block;
+    }
+    .canvas-hint {
+      font-size: .72rem;
+      color: var(--text-muted);
+      margin-top: 10px;
+      text-align: center;
+    }
+
+    /* ─── Download / Reset buttons ─────────────────────────────────────────── */
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 20px;
+    }
+    .btn {
+      flex: 1;
+      padding: 10px;
+      border-radius: var(--radius);
+      border: none;
+      font-size: .82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: filter .15s;
+    }
+    .btn:hover { filter: brightness(1.15); }
+    .btn-primary { background: var(--accent); color: #000; }
+    .btn-secondary { background: var(--surface3); color: var(--text); }
+
+    /* ─── Rotation ─────────────────────────────────────────────────────────── */
+    .rotation-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .rotation-wrap input { flex: 1; }
+    .rotate-btn {
+      background: var(--surface3);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      width: 30px;
+      height: 30px;
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background .15s;
+    }
+    .rotate-btn:hover { background: var(--border); }
+
+    /* ─── Color palette ────────────────────────────────────────────────────── */
+    .palette-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .palette-swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: border-color .15s, transform .1s;
+    }
+    .palette-swatch:hover { transform: scale(1.15); }
+    .palette-swatch.active { border-color: #fff; }
+    .color-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .color-input-wrap input[type=color] {
+      width: 36px;
+      height: 28px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      border-radius: 6px;
+      padding: 0;
+    }
+    .color-input-wrap span { font-size: .72rem; color: var(--text-muted); }
+
+    /* ─── Opacity ──────────────────────────────────────────────────────────── */
+    /* reuses control-group */
+
+    /* ─── Info bar ─────────────────────────────────────────────────────────── */
+    .info-bar {
+      font-size: .7rem;
+      color: var(--text-muted);
+      text-align: center;
+      padding: 4px 0 0;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>&#9976; Tattoo Design Tool</h1>
+  <span>Flash art library · Body placement · Size &amp; rotation · Skin tones</span>
+</header>
+
+<div class="app">
+
+  <!-- ═══ LEFT PANEL – Flash Art Library ═══════════════════════════════════ -->
+  <div class="panel" id="leftPanel">
+    <div class="section-title">Flash Art Library</div>
+
+    <div class="tabs" id="categoryTabs"></div>
+    <div class="flash-grid" id="flashGrid"></div>
+  </div>
+
+  <!-- ═══ CENTRE – Preview Canvas ══════════════════════════════════════════ -->
+  <div class="canvas-area">
+    <div class="preview-stage" id="previewStage">
+      <canvas id="previewCanvas" width="520" height="540"></canvas>
+    </div>
+    <div class="canvas-hint">Drag tattoo to reposition · Scroll to resize</div>
+    <div class="info-bar" id="infoBar">Select a flash design to begin</div>
+  </div>
+
+  <!-- ═══ RIGHT PANEL – Controls ════════════════════════════════════════════ -->
+  <div class="panel">
+
+    <!-- Body placement -->
+    <div class="section-title">Body Placement</div>
+    <div class="body-selector">
+      <div class="toggle-row" id="bodySideToggle">
+        <button class="toggle-btn active" data-side="front">Front</button>
+        <button class="toggle-btn" data-side="back">Back</button>
+      </div>
+    </div>
+    <div class="body-wrap" id="bodyWrap">
+      <svg id="bodySvg" class="body-svg" viewBox="0 0 100 220" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="placement-dot" id="placementDot" style="display:none;"></div>
+    </div>
+
+    <!-- Skin tone -->
+    <div class="section-title" style="margin-top:18px;">Skin Tone</div>
+    <div class="skin-row" id="skinRow"></div>
+
+    <!-- Ink mode -->
+    <div class="section-title" style="margin-top:18px;">Ink Mode</div>
+    <div class="toggle-row" id="inkModeToggle">
+      <button class="toggle-btn active" data-mode="black">Black &amp; Grey</button>
+      <button class="toggle-btn" data-mode="color">Color</button>
+    </div>
+
+    <!-- Ink color (color mode) -->
+    <div class="control-group" id="colorSection" style="display:none;margin-top:12px;">
+      <label>Ink Color</label>
+      <div class="palette-row" id="paletteRow"></div>
+      <div class="color-input-wrap">
+        <input type="color" id="customColor" value="#e63946" />
+        <span>Custom color</span>
+      </div>
+    </div>
+
+    <!-- Size -->
+    <div class="control-group" style="margin-top:14px;">
+      <label>Size <span class="value-badge" id="sizeVal">100%</span></label>
+      <input type="range" id="sizeSlider" min="20" max="300" value="100" />
+    </div>
+
+    <!-- Rotation -->
+    <div class="control-group">
+      <label>Rotation <span class="value-badge" id="rotVal">0°</span></label>
+      <div class="rotation-wrap">
+        <button class="rotate-btn" id="rotCCW" title="Rotate –15°">↺</button>
+        <input type="range" id="rotSlider" min="-180" max="180" value="0" />
+        <button class="rotate-btn" id="rotCW" title="Rotate +15°">↻</button>
+      </div>
+    </div>
+
+    <!-- Opacity -->
+    <div class="control-group">
+      <label>Opacity <span class="value-badge" id="opacVal">100%</span></label>
+      <input type="range" id="opacSlider" min="10" max="100" value="100" />
+    </div>
+
+    <!-- Actions -->
+    <div class="btn-row">
+      <button class="btn btn-primary" id="downloadBtn">&#8595; Export PNG</button>
+      <button class="btn btn-secondary" id="resetBtn">Reset</button>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════════════════════════════
+   FLASH ART DATA  –  SVG path definitions grouped by category
+   ════════════════════════════════════════════════════════════════════════════ */
+const FLASH = {
+  Traditional: [
+    {
+      id: 'anchor', name: 'Anchor',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="50" cy="22" r="10" fill="none" stroke="currentColor" stroke-width="5"/>
+        <line x1="50" y1="32" x2="50" y2="80" stroke="currentColor" stroke-width="5"/>
+        <line x1="20" y1="55" x2="80" y2="55" stroke="currentColor" stroke-width="5"/>
+        <path d="M20 80 Q10 70 20 65 Q30 80 50 80 Q70 80 80 65 Q90 70 80 80" fill="none" stroke="currentColor" stroke-width="4"/>
+      </svg>`
+    },
+    {
+      id: 'swallow', name: 'Swallow',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M50 30 C30 20 5 40 10 55 C20 45 35 50 50 60 C65 50 80 45 90 55 C95 40 70 20 50 30Z" fill="currentColor"/>
+        <path d="M50 60 C45 75 35 85 20 90" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+        <path d="M50 60 C55 75 65 85 80 90" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="38" cy="38" r="3" fill="#fff"/>
+      </svg>`
+    },
+    {
+      id: 'rose', name: 'Rose',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M50 15 C40 10 25 20 30 35 C25 30 20 40 30 45 C20 45 22 58 35 55 C30 65 40 75 50 70 C60 75 70 65 65 55 C78 58 80 45 70 45 C80 40 75 30 70 35 C75 20 60 10 50 15Z" fill="currentColor"/>
+        <path d="M50 70 L50 90" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+        <path d="M50 80 C42 76 38 70 42 68" fill="none" stroke="currentColor" stroke-width="3"/>
+        <path d="M50 75 C58 71 62 65 58 63" fill="none" stroke="currentColor" stroke-width="3"/>
+      </svg>`
+    },
+    {
+      id: 'dagger', name: 'Dagger',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M50 10 L44 30 L44 70 L50 85 L56 70 L56 30 Z" fill="currentColor"/>
+        <rect x="36" y="30" width="28" height="8" rx="2" fill="currentColor"/>
+        <rect x="40" y="70" width="20" height="8" rx="3" fill="currentColor"/>
+      </svg>`
+    },
+    {
+      id: 'panther', name: 'Panther',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="50" cy="52" rx="28" ry="22" fill="currentColor"/>
+        <ellipse cx="50" cy="35" rx="16" ry="14" fill="currentColor"/>
+        <path d="M38 28 L32 16 L40 24 Z" fill="currentColor"/>
+        <path d="M62 28 L68 16 L60 24 Z" fill="currentColor"/>
+        <circle cx="44" cy="33" r="3" fill="#fff"/>
+        <circle cx="56" cy="33" r="3" fill="#fff"/>
+        <path d="M44 40 Q50 44 56 40" fill="none" stroke="#fff" stroke-width="2"/>
+        <path d="M22 60 Q10 70 15 80" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+        <path d="M78 60 Q90 70 85 80" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+      </svg>`
+    },
+    {
+      id: 'horseshoe', name: 'Horseshoe',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M25 70 L25 45 A25 25 0 0 1 75 45 L75 70" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/>
+        <line x1="20" y1="70" x2="30" y2="70" stroke="currentColor" stroke-width="5"/>
+        <line x1="70" y1="70" x2="80" y2="70" stroke="currentColor" stroke-width="5"/>
+      </svg>`
+    },
+  ],
+  Geometric: [
+    {
+      id: 'mandala', name: 'Mandala',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="2"/>
+        <circle cx="50" cy="50" r="28" fill="none" stroke="currentColor" stroke-width="2"/>
+        <circle cx="50" cy="50" r="16" fill="none" stroke="currentColor" stroke-width="2"/>
+        <circle cx="50" cy="50" r="6" fill="currentColor"/>
+        ${[0,45,90,135,180,225,270,315].map(a=>{
+          const r1=16,r2=28,x1=50+r1*Math.cos(a*Math.PI/180),y1=50+r1*Math.sin(a*Math.PI/180),x2=50+r2*Math.cos(a*Math.PI/180),y2=50+r2*Math.sin(a*Math.PI/180);
+          return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="currentColor" stroke-width="1.5"/>`;
+        }).join('')}
+        ${[0,60,120,180,240,300].map(a=>{
+          const r=34,x=50+r*Math.cos(a*Math.PI/180),y=50+r*Math.sin(a*Math.PI/180);
+          return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="currentColor"/>`;
+        }).join('')}
+      </svg>`
+    },
+    {
+      id: 'triangle', name: 'Sacred Triangle',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="50,10 90,85 10,85" fill="none" stroke="currentColor" stroke-width="4"/>
+        <polygon points="50,25 75,75 25,75" fill="none" stroke="currentColor" stroke-width="2"/>
+        <circle cx="50" cy="47" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+        <circle cx="50" cy="47" r="2" fill="currentColor"/>
+      </svg>`
+    },
+    {
+      id: 'hexagon', name: 'Hex Grid',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        ${[[50,50],[25,22],[75,22],[25,78],[75,78],[50,50]].slice(0,5).map(([cx,cy])=>{
+          const pts=[0,60,120,180,240,300].map(a=>`${(cx+18*Math.cos((a-30)*Math.PI/180)).toFixed(1)},${(cy+18*Math.sin((a-30)*Math.PI/180)).toFixed(1)}`).join(' ');
+          return `<polygon points="${pts}" fill="none" stroke="currentColor" stroke-width="2"/>`;
+        }).join('')}
+      </svg>`
+    },
+    {
+      id: 'metatron', name: "Metatron's Cube",
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="50" cy="50" r="38" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        ${[0,60,120,180,240,300].map(a=>{
+          const x=(50+38*Math.cos(a*Math.PI/180)).toFixed(1), y=(50+38*Math.sin(a*Math.PI/180)).toFixed(1);
+          return `<circle cx="${x}" cy="${y}" r="19" fill="none" stroke="currentColor" stroke-width="1"/>`;
+        }).join('')}
+        <circle cx="50" cy="50" r="19" fill="none" stroke="currentColor" stroke-width="1"/>
+      </svg>`
+    },
+    {
+      id: 'spiral', name: 'Golden Spiral',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M50 50 Q70 30 70 50 Q70 80 40 80 Q10 80 10 50 Q10 15 50 15 Q90 15 90 50 Q90 88 48 90" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+      </svg>`
+    },
+    {
+      id: 'eye', name: 'All-Seeing Eye',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="50,15 90,80 10,80" fill="none" stroke="currentColor" stroke-width="3"/>
+        <ellipse cx="50" cy="57" rx="20" ry="12" fill="none" stroke="currentColor" stroke-width="2.5"/>
+        <circle cx="50" cy="57" r="7" fill="currentColor"/>
+        <circle cx="53" cy="54" r="2.5" fill="#fff"/>
+        ${[0,30,60,90,120,150].map(a=>{
+          const x1=(50+22*Math.cos(a*Math.PI/180)).toFixed(1), y1=(57+13*Math.sin(a*Math.PI/180)).toFixed(1);
+          const x2=(50+28*Math.cos(a*Math.PI/180)).toFixed(1), y2=(57+17*Math.sin(a*Math.PI/180)).toFixed(1);
+          return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="currentColor" stroke-width="1.5"/>`;
+        }).join('')}
+      </svg>`
+    },
+  ],
+  Nature: [
+    {
+      id: 'lotus', name: 'Lotus',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M50 70 C40 60 30 45 38 30 C42 38 46 52 50 55 C54 52 58 38 62 30 C70 45 60 60 50 70Z" fill="currentColor"/>
+        <path d="M50 70 C35 65 18 50 22 30 C28 40 36 52 44 55" fill="currentColor"/>
+        <path d="M50 70 C65 65 82 50 78 30 C72 40 64 52 56 55" fill="currentColor"/>
+        <path d="M30 70 C22 68 12 58 18 44 C22 52 28 60 34 63" fill="currentColor"/>
+        <path d="M70 70 C78 68 88 58 82 44 C78 52 72 60 66 63" fill="currentColor"/>
+        <path d="M20 78 L80 78 Q50 90 20 78Z" fill="currentColor"/>
+      </svg>`
+    },
+    {
+      id: 'snake', name: 'Serpent',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M50 90 C30 85 15 70 20 55 C25 40 45 42 45 55 C45 68 25 72 30 58" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+        <path d="M30 58 C35 44 55 40 58 27 C60 15 45 10 50 20" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+        <ellipse cx="52" cy="16" rx="9" ry="7" fill="currentColor" transform="rotate(-20,52,16)"/>
+        <circle cx="49" cy="14" r="2" fill="#fff"/>
+        <path d="M61 14 L68 11 M61 18 L68 21" stroke="currentColor" stroke-width="2"/>
+      </svg>`
+    },
+    {
+      id: 'wolf', name: 'Wolf',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M50 80 C35 70 20 55 25 38 C28 28 36 22 50 25 C64 22 72 28 75 38 C80 55 65 70 50 80Z" fill="currentColor"/>
+        <path d="M34 25 L28 8 L40 20 Z" fill="currentColor"/>
+        <path d="M66 25 L72 8 L60 20 Z" fill="currentColor"/>
+        <circle cx="40" cy="40" r="5" fill="#fff"/>
+        <circle cx="60" cy="40" r="5" fill="#fff"/>
+        <circle cx="41" cy="40" r="2.5" fill="#333"/>
+        <circle cx="61" cy="40" r="2.5" fill="#333"/>
+        <path d="M42 55 Q50 60 58 55" fill="none" stroke="#fff" stroke-width="2.5"/>
+        <path d="M40 50 L36 52 M42 52 L38 56 M60 50 L64 52 M58 52 L62 56" stroke="#fff" stroke-width="1.5"/>
+      </svg>`
+    },
+    {
+      id: 'fern', name: 'Fern',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M50 90 L50 15" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        ${[20,30,40,50,60,70,80].map((y,i)=>{
+          const len=12+i*3, side=i%2===0?-1:1;
+          return `<path d="M50 ${y} Q${50+side*len} ${y-8} ${50+side*(len+5)} ${y-18}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`;
+        }).join('')}
+      </svg>`
+    },
+    {
+      id: 'skull', name: 'Skull',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="50" cy="42" rx="28" ry="30" fill="currentColor"/>
+        <rect x="35" y="65" width="10" height="15" rx="3" fill="currentColor"/>
+        <rect x="55" y="65" width="10" height="15" rx="3" fill="currentColor"/>
+        <rect x="30" y="68" width="40" height="8" rx="2" fill="currentColor"/>
+        <circle cx="38" cy="38" r="8" fill="#fff"/>
+        <circle cx="62" cy="38" r="8" fill="#fff"/>
+        <circle cx="40" cy="38" r="4" fill="#000" opacity=".7"/>
+        <circle cx="64" cy="38" r="4" fill="#000" opacity=".7"/>
+        <path d="M44 56 Q50 60 56 56" fill="none" stroke="#fff" stroke-width="2"/>
+      </svg>`
+    },
+    {
+      id: 'butterfly', name: 'Butterfly',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M50 50 C42 35 18 20 15 38 C12 52 34 56 50 50Z" fill="currentColor"/>
+        <path d="M50 50 C58 35 82 20 85 38 C88 52 66 56 50 50Z" fill="currentColor"/>
+        <path d="M50 50 C40 58 20 65 22 78 C24 88 44 82 50 70Z" fill="currentColor"/>
+        <path d="M50 50 C60 58 80 65 78 78 C76 88 56 82 50 70Z" fill="currentColor"/>
+        <ellipse cx="50" cy="60" rx="3" ry="14" fill="currentColor" opacity=".8"/>
+        <path d="M50 50 L44 42 M50 50 L56 42" stroke="currentColor" stroke-width="2"/>
+      </svg>`
+    },
+  ],
+  Minimalist: [
+    {
+      id: 'heartbeat', name: 'Heartbeat',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M10 50 L28 50 L34 35 L42 65 L50 42 L56 50 L62 50 L68 38 L74 62 L80 50 L90 50" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`
+    },
+    {
+      id: 'infinity', name: 'Infinity',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M50 50 C50 38 62 28 72 28 C84 28 90 38 90 50 C90 62 84 72 72 72 C60 72 50 58 50 50 C50 42 40 28 28 28 C16 28 10 38 10 50 C10 62 16 72 28 72 C40 72 50 62 50 50Z" fill="none" stroke="currentColor" stroke-width="5"/>
+      </svg>`
+    },
+    {
+      id: 'arrow', name: 'Arrow',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <line x1="10" y1="50" x2="90" y2="50" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+        <path d="M70 30 L90 50 L70 70" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="30" y1="38" x2="30" y2="62" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        <line x1="20" y1="44" x2="20" y2="56" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+      </svg>`
+    },
+    {
+      id: 'moon', name: 'Crescent Moon',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M60 20 A30 30 0 1 0 60 80 A20 20 0 1 1 60 20Z" fill="currentColor"/>
+      </svg>`
+    },
+    {
+      id: 'coordinates', name: 'Coordinates',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <line x1="50" y1="15" x2="50" y2="85" stroke="currentColor" stroke-width="2"/>
+        <line x1="15" y1="50" x2="85" y2="50" stroke="currentColor" stroke-width="2"/>
+        <circle cx="50" cy="50" r="18" fill="none" stroke="currentColor" stroke-width="2"/>
+        <circle cx="50" cy="50" r="3" fill="currentColor"/>
+        <line x1="50" y1="15" x2="46" y2="22" stroke="currentColor" stroke-width="2"/>
+        <line x1="50" y1="15" x2="54" y2="22" stroke="currentColor" stroke-width="2"/>
+      </svg>`
+    },
+    {
+      id: 'wave', name: 'Wave',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M10 50 Q22 30 34 50 Q46 70 58 50 Q70 30 82 50 Q88 62 94 50" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M10 62 Q22 42 34 62 Q46 82 58 62 Q70 42 82 62 Q88 74 94 62" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".4"/>
+      </svg>`
+    },
+  ],
+  Japanese: [
+    {
+      id: 'koi', name: 'Koi Fish',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M55 20 C70 15 88 30 88 50 C88 70 70 85 55 80 C40 85 22 70 22 50 C22 30 40 25 55 20Z" fill="currentColor"/>
+        <path d="M22 50 C10 40 8 28 15 25 C12 38 20 46 22 50Z" fill="currentColor"/>
+        <path d="M22 50 C10 60 8 72 15 75 C12 62 20 54 22 50Z" fill="currentColor"/>
+        <path d="M40 32 Q55 30 65 38" fill="none" stroke="#fff" stroke-width="2" opacity=".5"/>
+        <path d="M35 42 Q55 38 70 46" fill="none" stroke="#fff" stroke-width="2" opacity=".5"/>
+        <circle cx="76" cy="42" r="5" fill="#fff" opacity=".8"/>
+        <circle cx="77" cy="41" r="2" fill="#333"/>
+      </svg>`
+    },
+    {
+      id: 'wave-jp', name: 'Great Wave',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M5 65 Q15 35 30 45 Q20 55 35 52 Q25 62 40 58 Q30 68 45 65 Q60 62 55 50 Q70 45 65 58 Q80 52 75 65 Q90 60 95 68 L95 85 L5 85Z" fill="currentColor"/>
+        <path d="M30 45 Q40 25 55 30 Q45 38 55 35 Q48 42 55 40 Q50 46 58 42" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>`
+    },
+    {
+      id: 'oni', name: 'Oni Mask',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M50 15 C30 12 15 28 15 48 C15 68 28 85 50 88 C72 85 85 68 85 48 C85 28 70 12 50 15Z" fill="currentColor"/>
+        <path d="M38 32 L42 22 L46 32Z" fill="currentColor"/>
+        <path d="M62 32 L58 22 L54 32Z" fill="currentColor"/>
+        <ellipse cx="38" cy="42" rx="9" ry="7" fill="#fff"/>
+        <ellipse cx="62" cy="42" rx="9" ry="7" fill="#fff"/>
+        <circle cx="38" cy="43" r="4" fill="#c00"/>
+        <circle cx="62" cy="43" r="4" fill="#c00"/>
+        <path d="M36 60 L40 55 L44 62 L50 56 L56 62 L60 55 L64 60" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>
+      </svg>`
+    },
+    {
+      id: 'chrysanthemum', name: 'Chrysanthemum',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        ${[0,20,40,60,80,100,120,140,160,180,200,220,240,260,280,300,320,340].map(a=>{
+          const x1=(50+12*Math.cos(a*Math.PI/180)).toFixed(1), y1=(50+12*Math.sin(a*Math.PI/180)).toFixed(1);
+          const x2=(50+36*Math.cos(a*Math.PI/180)).toFixed(1), y2=(50+36*Math.sin(a*Math.PI/180)).toFixed(1);
+          const xc=(50+24*Math.cos((a+10)*Math.PI/180)).toFixed(1), yc=(50+24*Math.sin((a+10)*Math.PI/180)).toFixed(1);
+          return `<path d="M${x1} ${y1} Q${xc} ${yc} ${x2} ${y2}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>`;
+        }).join('')}
+        <circle cx="50" cy="50" r="10" fill="currentColor"/>
+      </svg>`
+    },
+    {
+      id: 'phoenix', name: 'Phoenix',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M50 80 C40 65 20 55 25 38 C30 22 45 20 50 30 C55 20 70 22 75 38 C80 55 60 65 50 80Z" fill="currentColor"/>
+        <path d="M25 38 C15 28 8 15 18 12 C24 20 28 32 30 38" fill="currentColor"/>
+        <path d="M75 38 C85 28 92 15 82 12 C76 20 72 32 70 38" fill="currentColor"/>
+        <path d="M50 80 C42 88 35 95 28 90 C36 85 44 82 50 80Z" fill="currentColor"/>
+        <path d="M50 80 C58 88 65 95 72 90 C64 85 56 82 50 80Z" fill="currentColor"/>
+        <circle cx="44" cy="34" r="3" fill="#fff"/>
+        <circle cx="56" cy="34" r="3" fill="#fff"/>
+      </svg>`
+    },
+    {
+      id: 'torii', name: 'Torii Gate',
+      svg: `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <path d="M15 30 Q50 18 85 30" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+        <line x1="20" y1="40" x2="80" y2="40" stroke="currentColor" stroke-width="5"/>
+        <line x1="30" y1="40" x2="30" y2="90" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+        <line x1="70" y1="40" x2="70" y2="90" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+        <line x1="24" y1="55" x2="30" y2="55" stroke="currentColor" stroke-width="4"/>
+        <line x1="70" y1="55" x2="76" y2="55" stroke="currentColor" stroke-width="4"/>
+      </svg>`
+    },
+  ],
+};
+
+/* ════════════════════════════════════════════════════════════════════════════
+   SKIN TONES
+   ════════════════════════════════════════════════════════════════════════════ */
+const SKIN_TONES = [
+  { id: 'fair',    label: 'Fair',         hex: '#fde6d0' },
+  { id: 'light',   label: 'Light',        hex: '#f3c9a4' },
+  { id: 'medium',  label: 'Medium',       hex: '#d4956a' },
+  { id: 'tan',     label: 'Tan',          hex: '#b97040' },
+  { id: 'brown',   label: 'Brown',        hex: '#8b4513' },
+  { id: 'dark',    label: 'Dark',         hex: '#4a2c0a' },
+];
+
+/* ════════════════════════════════════════════════════════════════════════════
+   INK PALETTE
+   ════════════════════════════════════════════════════════════════════════════ */
+const INK_COLORS = [
+  '#1a1a1a', '#e63946', '#457b9d', '#2a9d8f',
+  '#e9c46a', '#f4a261', '#8338ec', '#06d6a0',
+];
+
+/* ════════════════════════════════════════════════════════════════════════════
+   BODY SVG  (front / back silhouette)
+   ════════════════════════════════════════════════════════════════════════════ */
+const BODY_PATHS = {
+  front: `
+    <!-- Head -->
+    <ellipse cx="50" cy="18" rx="13" ry="15" fill="#555" opacity=".85"/>
+    <!-- Neck -->
+    <rect x="44" y="31" width="12" height="8" rx="3" fill="#555" opacity=".85"/>
+    <!-- Shoulders -->
+    <path d="M20 45 Q26 36 44 38 L56 38 Q74 36 80 45 L82 70 L18 70Z" fill="#555" opacity=".85"/>
+    <!-- Arms -->
+    <rect x="10" y="45" width="11" height="50" rx="5" fill="#555" opacity=".85"/>
+    <rect x="79" y="45" width="11" height="50" rx="5" fill="#555" opacity=".85"/>
+    <!-- Torso -->
+    <rect x="22" y="68" width="56" height="55" rx="4" fill="#555" opacity=".85"/>
+    <!-- Hips -->
+    <path d="M18 120 L82 120 L78 145 L22 145Z" fill="#555" opacity=".85"/>
+    <!-- Legs -->
+    <rect x="22" y="143" width="24" height="65" rx="5" fill="#555" opacity=".85"/>
+    <rect x="54" y="143" width="24" height="65" rx="5" fill="#555" opacity=".85"/>
+    <!-- Feet -->
+    <ellipse cx="34" cy="210" rx="12" ry="6" fill="#555" opacity=".85"/>
+    <ellipse cx="66" cy="210" rx="12" ry="6" fill="#555" opacity=".85"/>
+  `,
+  back: `
+    <!-- Head (back) -->
+    <ellipse cx="50" cy="18" rx="13" ry="15" fill="#555" opacity=".85"/>
+    <!-- Neck -->
+    <rect x="44" y="31" width="12" height="8" rx="3" fill="#555" opacity=".85"/>
+    <!-- Shoulders/back -->
+    <path d="M20 45 Q26 36 44 38 L56 38 Q74 36 80 45 L82 70 L18 70Z" fill="#555" opacity=".85"/>
+    <!-- Spine line -->
+    <line x1="50" y1="40" x2="50" y2="120" stroke="#333" stroke-width="1.5" opacity=".4"/>
+    <!-- Arms -->
+    <rect x="10" y="45" width="11" height="50" rx="5" fill="#555" opacity=".85"/>
+    <rect x="79" y="45" width="11" height="50" rx="5" fill="#555" opacity=".85"/>
+    <!-- Back torso -->
+    <rect x="22" y="68" width="56" height="55" rx="4" fill="#555" opacity=".85"/>
+    <!-- Hips -->
+    <path d="M18 120 L82 120 L78 145 L22 145Z" fill="#555" opacity=".85"/>
+    <!-- Legs -->
+    <rect x="22" y="143" width="24" height="65" rx="5" fill="#555" opacity=".85"/>
+    <rect x="54" y="143" width="24" height="65" rx="5" fill="#555" opacity=".85"/>
+    <!-- Feet (back) -->
+    <ellipse cx="34" cy="210" rx="12" ry="6" fill="#555" opacity=".85"/>
+    <ellipse cx="66" cy="210" rx="12" ry="6" fill="#555" opacity=".85"/>
+  `,
+};
+
+/* ════════════════════════════════════════════════════════════════════════════
+   APP STATE
+   ════════════════════════════════════════════════════════════════════════════ */
+const state = {
+  selectedFlash: null,
+  category: 'Traditional',
+  inkMode: 'black',
+  inkColor: '#1a1a1a',
+  size: 100,
+  rotation: 0,
+  opacity: 100,
+  skinTone: SKIN_TONES[0].hex,
+  bodySide: 'front',
+  tattooX: 260,
+  tattooY: 270,
+  dragging: false,
+  dragOffX: 0,
+  dragOffY: 0,
+};
+
+/* ════════════════════════════════════════════════════════════════════════════
+   CANVAS RENDERING
+   ════════════════════════════════════════════════════════════════════════════ */
+const canvas = document.getElementById('previewCanvas');
+const ctx = canvas.getContext('2d');
+
+const W = canvas.width;
+const H = canvas.height;
+
+function hexToRgb(hex) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return {r,g,b};
+}
+
+function drawBackground() {
+  // Skin-tone gradient background (body silhouette shape suggestion)
+  const {r,g,b} = hexToRgb(state.skinTone);
+  const grad = ctx.createRadialGradient(W/2,H*0.4,W*0.05,W/2,H*0.4,W*0.65);
+  grad.addColorStop(0, `rgba(${r},${g},${b},1)`);
+  grad.addColorStop(1, `rgba(${Math.max(0,r-40)},${Math.max(0,g-40)},${Math.max(0,b-40)},1)`);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,W,H);
+
+  // subtle texture lines
+  ctx.save();
+  ctx.globalAlpha = 0.04;
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 1;
+  for(let y=0; y<H; y+=4) {
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function svgToImage(svgString, color) {
+  return new Promise(resolve => {
+    const colored = svgString
+      .replace(/currentColor/g, color)
+      .replace(/stroke="currentColor"/g, `stroke="${color}"`)
+      .replace(/fill="currentColor"/g, `fill="${color}"`);
+    const blob = new Blob([colored], {type:'image/svg+xml'});
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.src = url;
+  });
+}
+
+async function render() {
+  drawBackground();
+
+  // Placement label
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.font = '13px system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillText(state.selectedFlash ? state.selectedFlash.name : 'Select a design', W/2, H-16);
+
+  if (!state.selectedFlash) return;
+
+  const baseSize = 120 * (state.size / 100);
+  const color = state.inkMode === 'black' ? '#1a1a1a' : state.inkColor;
+
+  const img = await svgToImage(state.selectedFlash.svg, color);
+
+  ctx.save();
+  ctx.globalAlpha = state.opacity / 100;
+  ctx.translate(state.tattooX, state.tattooY);
+  ctx.rotate(state.rotation * Math.PI / 180);
+
+  if (state.inkMode === 'black') {
+    // greyscale treatment
+    ctx.filter = 'saturate(0) contrast(1.4)';
+  }
+
+  ctx.drawImage(img, -baseSize/2, -baseSize/2, baseSize, baseSize);
+  ctx.restore();
+
+  // Size info
+  const cm = (baseSize * 0.026458).toFixed(1); // px to cm approx
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.font = '11px monospace';
+  ctx.textAlign = 'right';
+  ctx.fillText(`~${cm}cm`, W - 10, H - 10);
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   FLASH GRID
+   ════════════════════════════════════════════════════════════════════════════ */
+function buildFlashGrid() {
+  const tabs = document.getElementById('categoryTabs');
+  const grid = document.getElementById('flashGrid');
+  tabs.innerHTML = '';
+  grid.innerHTML = '';
+
+  Object.keys(FLASH).forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'tab' + (cat === state.category ? ' active' : '');
+    btn.textContent = cat;
+    btn.addEventListener('click', () => {
+      state.category = cat;
+      buildFlashGrid();
+    });
+    tabs.appendChild(btn);
+  });
+
+  FLASH[state.category].forEach(item => {
+    const wrap = document.createElement('div');
+    wrap.style.display = 'flex';
+    wrap.style.flexDirection = 'column';
+    wrap.style.alignItems = 'center';
+
+    const cell = document.createElement('div');
+    cell.className = 'flash-item' + (state.selectedFlash?.id === item.id ? ' active' : '');
+    cell.innerHTML = item.svg;
+    cell.style.color = state.inkMode === 'black' ? '#e0e0e0' : state.inkColor;
+    cell.addEventListener('click', () => {
+      state.selectedFlash = item;
+      buildFlashGrid();
+      render();
+    });
+
+    const lbl = document.createElement('div');
+    lbl.className = 'flash-label';
+    lbl.textContent = item.name;
+
+    wrap.appendChild(cell);
+    wrap.appendChild(lbl);
+    grid.appendChild(wrap);
+  });
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   SKIN SWATCHES
+   ════════════════════════════════════════════════════════════════════════════ */
+function buildSkinRow() {
+  const row = document.getElementById('skinRow');
+  row.innerHTML = '';
+  SKIN_TONES.forEach(t => {
+    const sw = document.createElement('div');
+    sw.className = 'skin-swatch' + (state.skinTone === t.hex ? ' active' : '');
+    sw.style.background = t.hex;
+    sw.title = t.label;
+    sw.addEventListener('click', () => {
+      state.skinTone = t.hex;
+      buildSkinRow();
+      render();
+    });
+    row.appendChild(sw);
+  });
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   PALETTE
+   ════════════════════════════════════════════════════════════════════════════ */
+function buildPalette() {
+  const row = document.getElementById('paletteRow');
+  row.innerHTML = '';
+  INK_COLORS.forEach(hex => {
+    const sw = document.createElement('div');
+    sw.className = 'palette-swatch' + (state.inkColor === hex ? ' active' : '');
+    sw.style.background = hex;
+    sw.title = hex;
+    sw.addEventListener('click', () => {
+      state.inkColor = hex;
+      document.getElementById('customColor').value = hex;
+      buildPalette();
+      buildFlashGrid();
+      render();
+    });
+    row.appendChild(sw);
+  });
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   BODY SVG PLACEMENT
+   ════════════════════════════════════════════════════════════════════════════ */
+function buildBodySvg() {
+  const svg = document.getElementById('bodySvg');
+  svg.innerHTML = BODY_PATHS[state.bodySide];
+}
+
+function updatePlacementDot(xPct, yPct) {
+  const dot = document.getElementById('placementDot');
+  const wrap = document.getElementById('bodyWrap');
+  const svgEl = document.getElementById('bodySvg');
+  const rect = svgEl.getBoundingClientRect();
+  dot.style.display = 'block';
+  dot.style.left = (rect.left - wrap.getBoundingClientRect().left + xPct * rect.width) + 'px';
+  dot.style.top  = (rect.top  - wrap.getBoundingClientRect().top  + yPct * rect.height) + 'px';
+}
+
+/* ════════════════════════════════════════════════════════════════════════════
+   CANVAS DRAG  (move tattoo)
+   ════════════════════════════════════════════════════════════════════════════ */
+function canvasXY(e) {
+  const r = canvas.getBoundingClientRect();
+  const scaleX = W / r.width, scaleY = H / r.height;
+  const cx = (e.clientX || e.touches?.[0]?.clientX) - r.left;
+  const cy = (e.clientY || e.touches?.[0]?.clientY) - r.top;
+  return [cx * scaleX, cy * scaleY];
+}
+
+canvas.addEventListener('mousedown', e => {
+  const [x,y] = canvasXY(e);
+  state.dragging = true;
+  state.dragOffX = x - state.tattooX;
+  state.dragOffY = y - state.tattooY;
+});
+canvas.addEventListener('mousemove', e => {
+  if (!state.dragging) return;
+  const [x,y] = canvasXY(e);
+  state.tattooX = x - state.dragOffX;
+  state.tattooY = y - state.dragOffY;
+  render();
+});
+canvas.addEventListener('mouseup', () => { state.dragging = false; });
+canvas.addEventListener('mouseleave', () => { state.dragging = false; });
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const delta = e.deltaY > 0 ? -5 : 5;
+  state.size = Math.min(300, Math.max(20, state.size + delta));
+  document.getElementById('sizeSlider').value = state.size;
+  document.getElementById('sizeVal').textContent = state.size + '%';
+  render();
+}, {passive: false});
+
+// Touch drag
+canvas.addEventListener('touchstart', e => {
+  if (e.touches.length === 1) {
+    const [x,y] = canvasXY(e);
+    state.dragging = true;
+    state.dragOffX = x - state.tattooX;
+    state.dragOffY = y - state.tattooY;
+  }
+}, {passive: true});
+canvas.addEventListener('touchmove', e => {
+  if (!state.dragging || e.touches.length !== 1) return;
+  const [x,y] = canvasXY(e);
+  state.tattooX = x - state.dragOffX;
+  state.tattooY = y - state.dragOffY;
+  render();
+}, {passive: true});
+canvas.addEventListener('touchend', () => { state.dragging = false; });
+
+/* ════════════════════════════════════════════════════════════════════════════
+   CONTROLS WIRING
+   ════════════════════════════════════════════════════════════════════════════ */
+
+// Size slider
+document.getElementById('sizeSlider').addEventListener('input', e => {
+  state.size = +e.target.value;
+  document.getElementById('sizeVal').textContent = state.size + '%';
+  render();
+});
+
+// Rotation slider
+document.getElementById('rotSlider').addEventListener('input', e => {
+  state.rotation = +e.target.value;
+  document.getElementById('rotVal').textContent = state.rotation + '°';
+  render();
+});
+document.getElementById('rotCCW').addEventListener('click', () => {
+  state.rotation = Math.max(-180, state.rotation - 15);
+  document.getElementById('rotSlider').value = state.rotation;
+  document.getElementById('rotVal').textContent = state.rotation + '°';
+  render();
+});
+document.getElementById('rotCW').addEventListener('click', () => {
+  state.rotation = Math.min(180, state.rotation + 15);
+  document.getElementById('rotSlider').value = state.rotation;
+  document.getElementById('rotVal').textContent = state.rotation + '°';
+  render();
+});
+
+// Opacity
+document.getElementById('opacSlider').addEventListener('input', e => {
+  state.opacity = +e.target.value;
+  document.getElementById('opacVal').textContent = state.opacity + '%';
+  render();
+});
+
+// Ink mode
+document.getElementById('inkModeToggle').querySelectorAll('.toggle-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.inkMode = btn.dataset.mode;
+    document.querySelectorAll('#inkModeToggle .toggle-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('colorSection').style.display = state.inkMode === 'color' ? 'block' : 'none';
+    buildFlashGrid();
+    render();
+  });
+});
+
+// Custom color
+document.getElementById('customColor').addEventListener('input', e => {
+  state.inkColor = e.target.value;
+  buildPalette();
+  buildFlashGrid();
+  render();
+});
+
+// Body side toggle
+document.getElementById('bodySideToggle').querySelectorAll('.toggle-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    state.bodySide = btn.dataset.side;
+    document.querySelectorAll('#bodySideToggle .toggle-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    buildBodySvg();
+  });
+});
+
+// Body SVG click → place dot
+document.getElementById('bodySvg').addEventListener('click', e => {
+  const rect = e.currentTarget.getBoundingClientRect();
+  const xPct = (e.clientX - rect.left) / rect.width;
+  const yPct = (e.clientY - rect.top)  / rect.height;
+  updatePlacementDot(xPct, yPct);
+  // Map to canvas coords
+  state.tattooX = xPct * W;
+  state.tattooY = yPct * H;
+  render();
+});
+
+// Download
+document.getElementById('downloadBtn').addEventListener('click', () => {
+  const link = document.createElement('a');
+  link.download = 'tattoo-design.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+});
+
+// Reset
+document.getElementById('resetBtn').addEventListener('click', () => {
+  state.size = 100;
+  state.rotation = 0;
+  state.opacity = 100;
+  state.tattooX = W/2;
+  state.tattooY = H/2;
+  document.getElementById('sizeSlider').value = 100;
+  document.getElementById('rotSlider').value = 0;
+  document.getElementById('opacSlider').value = 100;
+  document.getElementById('sizeVal').textContent = '100%';
+  document.getElementById('rotVal').textContent = '0°';
+  document.getElementById('opacVal').textContent = '100%';
+  render();
+});
+
+/* ════════════════════════════════════════════════════════════════════════════
+   INIT
+   ════════════════════════════════════════════════════════════════════════════ */
+buildFlashGrid();
+buildSkinRow();
+buildPalette();
+buildBodySvg();
+render();
+</script>
+</body>
+</html>
